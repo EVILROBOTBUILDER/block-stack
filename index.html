@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#040712" />
+    <meta name="description" content="Block Stack - an original-code falling-block puzzle arcade game." />
+    <title>Block Stack — Original Falling-Block Puzzle</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23040712'/%3E%3Cpath fill='%2379f4c6' d='M5 5h10v10H5zm12 0h10v10H17zM5 17h10v10H5zm12 0h10v10H17z'/%3E%3C/svg%3E" />
+    <style>
+      :root {
+        --ink: #eaf6ff;
+        --mint: #79f4c6;
+        --amber: #ffc857;
+        --rose: #ff6b8b;
+        --panel: rgba(6, 12, 30, 0.93);
+      }
+      * { box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; margin: 0; background: #02040b; color: var(--ink); overflow: hidden; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+      body { display: grid; place-items: center; overscroll-behavior: none; touch-action: none; }
+      #app { position: relative; width: min(100vw, 177.778vh); height: min(100vh, 56.25vw); overflow: hidden; background: #040712; box-shadow: 0 0 100px #000 inset; }
+      canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      .hidden { display: none !important; }
+      .screen { position: absolute; inset: 0; display: grid; place-items: center; padding: clamp(10px, 2.5vh, 28px); background: radial-gradient(ellipse at 50% 42%, rgba(8, 20, 46, .78), rgba(2, 4, 12, .95)); }
+      .title-inner { width: min(760px, 94%); text-align: center; }
+      .kicker { margin: 0 0 5px; font-size: clamp(9px, 1.5vh, 14px); letter-spacing: .42em; color: var(--mint); font-weight: 800; }
+      .wordmark { margin: 0; font-family: "Arial Black", "Trebuchet MS", sans-serif; font-weight: 900; font-size: clamp(40px, 9.2vh, 88px); line-height: .95; letter-spacing: .035em; text-shadow: 0 0 30px rgba(121, 244, 198, .35); }
+      .wordmark .a { color: var(--mint); }
+      .wordmark .b { color: var(--amber); }
+      .wordmark.small { font-size: clamp(32px, 7vh, 64px); }
+      .rule { height: 2px; margin: clamp(10px, 2.2vh, 22px) auto; width: min(560px, 90%); background: linear-gradient(90deg, transparent, var(--mint), var(--amber), transparent); }
+      .subtitle { margin: 0 0 12px; font-size: clamp(12px, 2vh, 18px); color: #bbcee5; line-height: 1.45; }
+      .btn { font-family: "Arial Black", "Trebuchet MS", sans-serif; font-weight: 900; letter-spacing: .1em; cursor: pointer; border: 2px solid var(--mint); color: #04110d; background: var(--mint); border-radius: 4px; padding: clamp(8px, 1.5vh, 14px) clamp(18px, 3vw, 34px); font-size: clamp(12px, 2vh, 18px); box-shadow: 0 0 24px rgba(121, 244, 198, .28); transition: transform .12s, filter .12s; }
+      .btn:hover, .btn:focus-visible { transform: translateY(-2px); filter: brightness(1.12); }
+      .btn.ghost { background: transparent; color: var(--ink); border-color: #58708f; box-shadow: none; }
+      .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .controls { margin: clamp(10px, 2vh, 20px) auto 0; display: grid; gap: 5px; width: min(660px, 97%); font-size: clamp(10px, 1.7vh, 15px); color: #a9bed5; }
+      .controls div { display: flex; gap: 7px; justify-content: center; align-items: center; flex-wrap: wrap; }
+      kbd { font-family: "Arial Black", sans-serif; font-size: .84em; background: #14203b; border: 1px solid #385070; border-bottom-width: 3px; border-radius: 4px; padding: 2px 7px; color: #dcecff; }
+      .score-table { margin: clamp(9px, 1.8vh, 18px) auto 0; width: min(600px, 95%); border: 1px solid #243855; border-radius: 6px; background: rgba(4, 10, 24, .75); padding: 8px 14px; }
+      .score-table h3 { margin: 0 0 6px; font-size: clamp(10px, 1.6vh, 14px); color: var(--amber); letter-spacing: .24em; }
+      .score-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: clamp(9px, 1.5vh, 14px); }
+      .score-grid span { display: block; color: #8fa8c4; }
+      .score-grid b { font-family: "Arial Black", sans-serif; color: var(--ink); font-size: 1.15em; }
+      .credits { margin: 10px 0 0; font-size: clamp(9px, 1.4vh, 12px); color: #6e86a5; }
+      #hud { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; padding: clamp(7px, 1.4vh, 14px) clamp(10px, 2vw, 24px); pointer-events: none; }
+      .stat { display: flex; flex-direction: column; gap: 2px; }
+      .stat.label { font-size: clamp(8px, 1.2vh, 11px); letter-spacing: .2em; color: #8298b7; font-weight: 800; }
+      .stat.value { font-size: clamp(15px, 2.7vh, 25px); font-weight: 900; color: var(--ink); text-shadow: 0 0 14px rgba(121, 244, 198, .32); }
+      .stat.value.accent { color: var(--amber); }
+      .hud-left, .hud-right { display: flex; gap: clamp(10px, 2vw, 26px); align-items: center; }
+      .hud-btns { display: flex; gap: 8px; pointer-events: auto; }
+      .icon-btn { width: clamp(30px, 4.5vh, 42px); height: clamp(30px, 4.5vh, 42px); border-radius: 4px; border: 1px solid #355074; background: rgba(8, 16, 37, .85); color: #cfe2f8; cursor: pointer; font-size: clamp(11px, 1.7vh, 15px); font-weight: 900; }
+      .panel { width: min(580px, 94%); background: var(--panel); border: 1px solid #2c4467; border-radius: 8px; padding: clamp(16px, 3vh, 30px); text-align: center; box-shadow: 0 20px 70px rgba(0, 0, 0, .6); }
+      .panel h2 { margin: 0 0 10px; font-size: clamp(20px, 4vh, 36px); color: var(--mint); letter-spacing: .12em; }
+      .panel p, .panel li { font-size: clamp(12px, 1.9vh, 16px); color: #c1d3e7; line-height: 1.5; }
+      .panel ul { text-align: left; padding-left: 1.2em; margin: 8px 0 16px; }
+      .stats { display: flex; justify-content: center; gap: clamp(12px, 4vw, 46px); margin: clamp(10px, 2vh, 22px) 0; }
+      .stat.value.big { font-size: clamp(22px, 4.4vh, 40px); color: var(--amber); }
+      #touch-row { position: absolute; right: clamp(10px, 2vw, 28px); bottom: clamp(10px, 2vh, 24px); display: flex; gap: 8px; pointer-events: auto; }
+      .touch-btn { min-width: clamp(52px, 8vw, 82px); height: clamp(38px, 6vh, 54px); padding: 0 10px; border-radius: 5px; border: 1px solid #46658b; background: rgba(9, 18, 42, .88); color: #d8e9ff; font-weight: 900; font-size: clamp(10px, 1.5vh, 13px); letter-spacing: .08em; cursor: pointer; }
+      .touch-btn.drop { border-color: var(--amber); color: var(--amber); }
+      .touch-btn.hold { border-color: var(--mint); color: var(--mint); }
+      @media (max-width: 720px) {
+        .score-grid { grid-template-columns: repeat(2, 1fr); }
+        .controls { font-size: 10px; }
+        .credits { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Block Stack arcade game screen"></canvas>
+
+      <div id="hud" class="hidden">
+        <div class="hud-left">
+          <div class="stat"><span class="stat label">SCORE</span><span id="hud-score" class="stat value">0</span></div>
+          <div class="stat"><span class="stat label">LINES</span><span id="hud-lines" class="stat value">0</span></div>
+          <div class="stat"><span class="stat label">LEVEL</span><span id="hud-level" class="stat value">1</span></div>
+        </div>
+        <div class="hud-right">
+          <div class="stat"><span class="stat label">COMBO</span><span id="hud-combo" class="stat value">—</span></div>
+          <div class="stat"><span class="stat label">BEST</span><span id="hud-best" class="stat value accent">0</span></div>
+          <div class="hud-btns">
+            <button id="btn-mute" class="icon-btn" aria-label="Toggle sound" title="Mute (M)">♪</button>
+            <button id="btn-pause" class="icon-btn" aria-label="Pause" title="Pause (P)">II</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="screen-title" class="screen">
+        <div class="title-inner">
+          <p class="kicker">AN ORIGINAL-CODE ARCADE HOMAGE</p>
+          <h1 class="wordmark"><span class="a">BLOCK</span> <span class="b">STACK</span></h1>
+          <div class="rule"></div>
+          <p class="subtitle">Stack the falling shapes, complete rows, and keep the well clear.<br />Seven block types, a three-shape preview, and a combo chain reward tidy play.</p>
+          <div class="btn-row">
+            <button id="btn-play" class="btn">START GAME</button>
+            <button id="btn-how" class="btn ghost">HOW TO PLAY</button>
+          </div>
+          <div class="controls">
+            <div><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd> move · <kbd>↓</kbd> soft drop · <kbd>SPACE</kbd> hard drop</div>
+            <div><kbd>↑</kbd> / <kbd>W</kbd> / <kbd>X</kbd> rotate · <kbd>C</kbd> hold · <kbd>P</kbd> pause · <kbd>M</kbd> mute</div>
+            <div>Touch: swipe left / right / down, tap the well to rotate, use the buttons below</div>
+          </div>
+          <div class="score-table">
+            <h3>SCORE TABLE</h3>
+            <div class="score-grid">
+              <div><span>ONE ROW</span><b>100</b></div>
+              <div><span>TWO ROWS</span><b>300</b></div>
+              <div><span>THREE ROWS</span><b>500</b></div>
+              <div><span>STACK CLEAR</span><b>800</b></div>
+            </div>
+          </div>
+          <p class="credits">Original code, original geometry, synthesized sound. No copied sprites, names, or audio.</p>
+        </div>
+      </section>
+
+      <section id="screen-how" class="screen hidden">
+        <div class="panel">
+          <h2>How to play</h2>
+          <ul>
+            <li>Guide each falling block into the well. Complete a horizontal row to clear it and score.</li>
+            <li>Four rows at once is a <b>STACK CLEAR</b> worth 800 points times your level.</li>
+            <li>Consecutive clears build a combo; a miss resets the chain.</li>
+            <li>Hold one block with <kbd>C</kbd>. The next three are shown in the side panel.</li>
+            <li>Hard drops score two points per cell. Every ten cleared rows raises the level and gravity speed.</li>
+            <li>The outlined ghost shows where a block will land. Reach the top and the run ends.</li>
+          </ul>
+          <button id="btn-how-back" class="btn">BACK</button>
+        </div>
+      </section>
+
+      <section id="screen-over" class="screen hidden">
+        <div class="title-inner">
+          <p class="kicker">THE WELL IS FULL</p>
+          <h1 class="wordmark small"><span class="a">STACK</span> <span class="b">OUT</span></h1>
+          <div class="stats">
+            <div class="stat"><span class="stat label">SCORE</span><span id="final-score" class="stat value big">0</span></div>
+            <div class="stat"><span class="stat label">ROWS</span><span id="final-lines" class="stat value big">0</span></div>
+            <div class="stat"><span class="stat label">LEVEL</span><span id="final-level" class="stat value big">1</span></div>
+          </div>
+          <p id="final-best" class="subtitle">Best: 0</p>
+          <button id="btn-again" class="btn">PLAY AGAIN</button>
+        </div>
+      </section>
+
+      <div id="touch-row" class="hidden">
+        <button id="touch-hold" class="touch-btn hold" aria-label="Hold block">HOLD</button>
+        <button id="touch-rotate" class="touch-btn" aria-label="Rotate block">ROTATE</button>
+        <button id="touch-drop" class="touch-btn drop" aria-label="Hard drop block">DROP</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
